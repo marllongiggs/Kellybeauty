@@ -34,21 +34,41 @@ let heroSlideIndex = 0;
 let heroSlideTimer = null;
 
 function getHeroSlides() {
-  return heroSlides.length ? heroSlides : HERO_FALLBACK_SLIDES;
+  if (heroSlides.length) return heroSlides;
+  if (Array.isArray(products) && products.length) {
+    return products.slice(0, 5).map((p, idx) => ({
+      id: p.id || `prod-slide-${idx}`,
+      eyebrow: categoryName(p),
+      title: p.name,
+      subtitle: p.description || money(p.price),
+      cta_label: 'Ver na vitrine',
+      cta_url: '#produtos',
+      image_url: p.image_url || (Array.isArray(p.gallery) ? p.gallery[0] : '') || ''
+    }));
+  }
+  return HERO_FALLBACK_SLIDES;
 }
 
-function goToHeroSlide(index) {
+function syncHeroDots() {
+  document.querySelectorAll('#hero-carousel-dots .carousel-dot').forEach((dot, idx) => {
+    const active = idx === heroSlideIndex;
+    dot.classList.toggle('active', active);
+    dot.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+}
+
+function goToHeroSlide(index, smooth = true) {
   const slides = getHeroSlides();
   if (!slides.length) return;
   heroSlideIndex = ((index % slides.length) + slides.length) % slides.length;
   const track = $('#hero-carousel-slides');
   if (track) {
-    track.scrollTo({ left: heroSlideIndex * track.clientWidth, behavior: 'smooth' });
+    track.scrollTo({
+      left: heroSlideIndex * track.clientWidth,
+      behavior: smooth ? 'smooth' : 'auto'
+    });
   }
-  document.querySelectorAll('.carousel-dot').forEach((dot, idx) => {
-    dot.classList.toggle('active', idx === heroSlideIndex);
-    dot.setAttribute('aria-selected', idx === heroSlideIndex ? 'true' : 'false');
-  });
+  syncHeroDots();
 }
 
 function stopHeroAutoSlide() {
@@ -63,7 +83,7 @@ function startHeroAutoSlide() {
   const slides = getHeroSlides();
   if (slides.length <= 1) return;
   heroSlideTimer = setInterval(() => {
-    goToHeroSlide(heroSlideIndex + 1);
+    goToHeroSlide(heroSlideIndex + 1, true);
   }, 5500);
 }
 
@@ -94,36 +114,70 @@ function renderHeroCarousel() {
     <button type="button" class="carousel-dot ${idx === 0 ? 'active' : ''}" data-hero-dot="${idx}" aria-label="Slide ${idx + 1}" aria-selected="${idx === 0 ? 'true' : 'false'}"></button>
   `).join('');
 
+  track.scrollLeft = 0;
   startHeroAutoSlide();
+}
+
+function normalizeBannerRow(row, idx) {
+  return {
+    id: row.id || `banner-${idx}`,
+    eyebrow: row.eyebrow || row.tag || row.subtitle_top || 'DESTAQUE',
+    title: row.title || row.name || 'Kelly Beauty Store',
+    subtitle: row.subtitle || row.description || '',
+    cta_label: row.cta_label || row.button_text || 'Explorar produtos',
+    cta_url: row.cta_url || row.button_url || row.link_url || '#produtos',
+    image_url: row.image_url || row.banner_url || row.img_url || ''
+  };
 }
 
 async function loadHeroSlides() {
-  try {
-    const { data, error } = await db
-      .from('store_banners')
-      .select('id,eyebrow,title,subtitle,cta_label,cta_url,image_url,sort_order,is_active')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true });
-    if (!error && Array.isArray(data) && data.length) {
-      heroSlides = data;
-    }
-  } catch (_) {}
+  const candidateTables = ['store_banners', 'hero_slides', 'banners', 'carousel_slides'];
+  for (const tableName of candidateTables) {
+    try {
+      const { data, error } = await db.from(tableName).select('*');
+      if (!error && Array.isArray(data) && data.length) {
+        const activeRows = data
+          .filter(r => r.is_active !== false && r.active !== false)
+          .sort((a, b) => Number(a.sort_order ?? a.position ?? a.order ?? 0) - Number(b.sort_order ?? b.position ?? b.order ?? 0));
+        if (activeRows.length) {
+          heroSlides = activeRows.map(normalizeBannerRow);
+          renderHeroCarousel();
+          return;
+        }
+      }
+    } catch (_) {}
+  }
   renderHeroCarousel();
 }
 
-$('#hero-prev')?.addEventListener('click', () => { goToHeroSlide(heroSlideIndex - 1); startHeroAutoSlide(); });
-$('#hero-next')?.addEventListener('click', () => { goToHeroSlide(heroSlideIndex + 1); startHeroAutoSlide(); });
+$('#hero-prev')?.addEventListener('click', () => {
+  goToHeroSlide(heroSlideIndex - 1, true);
+  startHeroAutoSlide();
+});
+$('#hero-next')?.addEventListener('click', () => {
+  goToHeroSlide(heroSlideIndex + 1, true);
+  startHeroAutoSlide();
+});
 $('#hero-carousel-dots')?.addEventListener('click', event => {
   const dot = event.target.closest('[data-hero-dot]');
   if (!dot) return;
-  goToHeroSlide(Number(dot.dataset.heroDot));
+  goToHeroSlide(Number(dot.dataset.heroDot), true);
   startHeroAutoSlide();
 });
+$('#hero-carousel-slides')?.addEventListener('scroll', () => {
+  const track = $('#hero-carousel-slides');
+  if (!track || !track.clientWidth) return;
+  const nearest = Math.round(track.scrollLeft / track.clientWidth);
+  const total = getHeroSlides().length;
+  if (total && nearest >= 0 && nearest < total && nearest !== heroSlideIndex) {
+    heroSlideIndex = nearest;
+    syncHeroDots();
+  }
+}, { passive: true });
 $('#hero-carousel-slides')?.addEventListener('mouseenter', stopHeroAutoSlide);
 $('#hero-carousel-slides')?.addEventListener('mouseleave', startHeroAutoSlide);
 window.addEventListener('resize', () => {
-  const track = $('#hero-carousel-slides');
-  if (track) track.scrollLeft = heroSlideIndex * track.clientWidth;
+  goToHeroSlide(heroSlideIndex, false);
 });
 
 let cart = [];
@@ -393,6 +447,7 @@ db.auth.onAuthStateChange((_event, session) => setAccountButton(session?.user ||
 (async function init() {
   renderHeroCarousel();
   await refreshSession();
-  await Promise.all([loadHeroSlides(), loadProducts()]);
+  await loadProducts();
+  await loadHeroSlides();
   updateCart();
 })();

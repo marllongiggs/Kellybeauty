@@ -16,9 +16,10 @@
 .carousel-slide-sub{font-size:12px;color:var(--muted);line-height:1.5;margin:0}
 .carousel-slide-cta{justify-self:start;padding:9px 16px;font-size:12px;margin-top:4px}
 .hero-carousel-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #f1e7ea}
-.carousel-btn{border:1px solid var(--line);background:#fff;color:var(--ink);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:16px;line-height:1}
-.carousel-btn:hover{border-color:var(--rose);color:var(--rose-dark)}
+.carousel-btn{border:1px solid var(--line);background:#fff;color:var(--ink);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:16px;line-height:1;transition:.15s}
+.carousel-btn:hover,.carousel-btn:focus-visible{border-color:var(--rose-dark);color:var(--rose-dark);background:#fdf5f7;outline:none}
+.carousel-btn:active{transform:scale(.95)}
 .hero-carousel-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.carousel-dot{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#dec6ce;cursor:pointer}
+.carousel-dot{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#dec6ce;cursor:pointer;transition:.2s}
 .carousel-dot.active{width:20px;border-radius:999px;background:var(--rose-dark)}
 @media(max-width:850px){.hero-carousel{max-width:100%;padding:14px}.hero-art{height:auto;min-height:240px}}
