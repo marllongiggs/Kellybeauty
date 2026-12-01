@@ -8,6 +8,30 @@ const WHATSAPP_NUMBER = '556792568389';
 const { createClient } = window.supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let products = [];
+let cart = [];
+let activeCategory = 'Todos';
+let isRegisterMode = false;
+let currentUser = null;
+const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const $ = selector => document.querySelector(selector);
+const grid = $('#product-grid');
+const categories = $('#category-list');
+const search = $('#search');
+$('#year').textContent = new Date().getFullYear();
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+function toast(message) {
+  const el = $('#toast');
+  el.textContent = message;
+  el.style.display = 'block';
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+}
+function showModal(id) { const el = document.getElementById(id); el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); }
+function hideModal(id) { const el = document.getElementById(id); el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
+function categoryName(product) { return product.category?.name || 'Beleza'; }
 
 const HERO_FALLBACK_SLIDES = [
   {
@@ -32,6 +56,7 @@ const HERO_FALLBACK_SLIDES = [
 let heroSlides = [];
 let heroSlideIndex = 0;
 let heroSlideTimer = null;
+let heroControlsBound = false;
 
 function getHeroSlides() {
   if (heroSlides.length) return heroSlides;
@@ -150,60 +175,40 @@ async function loadHeroSlides() {
   renderHeroCarousel();
 }
 
-$('#hero-prev')?.addEventListener('click', () => {
-  goToHeroSlide(heroSlideIndex - 1, true);
-  startHeroAutoSlide();
-});
-$('#hero-next')?.addEventListener('click', () => {
-  goToHeroSlide(heroSlideIndex + 1, true);
-  startHeroAutoSlide();
-});
-$('#hero-carousel-dots')?.addEventListener('click', event => {
-  const dot = event.target.closest('[data-hero-dot]');
-  if (!dot) return;
-  goToHeroSlide(Number(dot.dataset.heroDot), true);
-  startHeroAutoSlide();
-});
-$('#hero-carousel-slides')?.addEventListener('scroll', () => {
-  const track = $('#hero-carousel-slides');
-  if (!track || !track.clientWidth) return;
-  const nearest = Math.round(track.scrollLeft / track.clientWidth);
-  const total = getHeroSlides().length;
-  if (total && nearest >= 0 && nearest < total && nearest !== heroSlideIndex) {
-    heroSlideIndex = nearest;
-    syncHeroDots();
-  }
-}, { passive: true });
-$('#hero-carousel-slides')?.addEventListener('mouseenter', stopHeroAutoSlide);
-$('#hero-carousel-slides')?.addEventListener('mouseleave', startHeroAutoSlide);
-window.addEventListener('resize', () => {
-  goToHeroSlide(heroSlideIndex, false);
-});
-
-let cart = [];
-let activeCategory = 'Todos';
-let isRegisterMode = false;
-let currentUser = null;
-const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const $ = selector => document.querySelector(selector);
-const grid = $('#product-grid');
-const categories = $('#category-list');
-const search = $('#search');
-$('#year').textContent = new Date().getFullYear();
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+function bindHeroCarouselControls() {
+  if (heroControlsBound) return;
+  heroControlsBound = true;
+  $('#hero-prev')?.addEventListener('click', () => {
+    goToHeroSlide(heroSlideIndex - 1, true);
+    startHeroAutoSlide();
+  });
+  $('#hero-next')?.addEventListener('click', () => {
+    goToHeroSlide(heroSlideIndex + 1, true);
+    startHeroAutoSlide();
+  });
+  $('#hero-carousel-dots')?.addEventListener('click', event => {
+    const dot = event.target.closest('[data-hero-dot]');
+    if (!dot) return;
+    goToHeroSlide(Number(dot.dataset.heroDot), true);
+    startHeroAutoSlide();
+  });
+  $('#hero-carousel-slides')?.addEventListener('scroll', () => {
+    const track = $('#hero-carousel-slides');
+    if (!track || !track.clientWidth) return;
+    const nearest = Math.round(track.scrollLeft / track.clientWidth);
+    const total = getHeroSlides().length;
+    if (total && nearest >= 0 && nearest < total && nearest !== heroSlideIndex) {
+      heroSlideIndex = nearest;
+      syncHeroDots();
+    }
+  }, { passive: true });
+  $('#hero-carousel-slides')?.addEventListener('mouseenter', stopHeroAutoSlide);
+  $('#hero-carousel-slides')?.addEventListener('mouseleave', startHeroAutoSlide);
+  window.addEventListener('resize', () => {
+    goToHeroSlide(heroSlideIndex, false);
+  });
 }
-function toast(message) {
-  const el = $('#toast');
-  el.textContent = message;
-  el.style.display = 'block';
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { el.style.display = 'none'; }, 3500);
-}
-function showModal(id) { const el = document.getElementById(id); el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); }
-function hideModal(id) { const el = document.getElementById(id); el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
-function categoryName(product) { return product.category?.name || 'Beleza'; }
+
 function renderCategories() {
   const values = ['Todos', ...new Set(products.map(categoryName))];
   categories.innerHTML = values.map(name => `<button class="category-chip ${name === activeCategory ? 'active' : ''}" data-category="${escapeHtml(name)}" type="button">${escapeHtml(name)}</button>`).join('');
@@ -445,6 +450,7 @@ $('#postal-code').addEventListener('input', event => { const v = digits(event.ta
 
 db.auth.onAuthStateChange((_event, session) => setAccountButton(session?.user || null));
 (async function init() {
+  bindHeroCarouselControls();
   renderHeroCarousel();
   await refreshSession();
   await loadProducts();
