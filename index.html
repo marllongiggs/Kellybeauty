@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kelly Beauty Store — cosméticos, maquiagem e cuidados pessoais.">
+  <title>Kelly Beauty Store</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark">KB</span>
+        <span>
+          <strong>Kelly Beauty</strong>
+          <small>BEAUTY STORE</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a href="#destaques">Destaques</a>
+        <a href="#produtos">Produtos</a>
+        <a href="#sobre">Sobre</a>
+        <a href="admin.html">Painel</a>
+      </nav>
+
+      <div class="header-actions">
+        <input id="store-search" class="search-input" type="search" placeholder="Buscar produto…">
+        <button id="open-cart" type="button" class="btn primary sm">
+          Sacola (<span id="cart-count">0</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="destaques" class="hero-section">
+      <div class="container">
+        <div class="carousel" aria-roledescription="carousel" aria-label="Banners e chamadas em destaque">
+          <div id="hero-slides" class="carousel-track"></div>
+          <div class="carousel-controls">
+            <button id="prev-slide" type="button" class="btn outline sm" aria-label="Slide anterior">‹</button>
+            <div id="carousel-dots" class="carousel-dots" role="tablist" aria-label="Selecionar slide"></div>
+            <button id="next-slide" type="button" class="btn outline sm" aria-label="Próximo slide">›</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="produtos" class="catalog-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">VITRINE</p>
+            <h2>Nossos produtos</h2>
+          </div>
+          <div id="category-filters" class="category-filters" role="group" aria-label="Filtrar por categoria"></div>
+        </div>
+
+        <div id="products-grid" class="products-grid">
+          <p class="muted">Carregando produtos…</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sobre" class="about-section">
+      <div class="container about-card">
+        <div>
+          <p class="eyebrow">KELLY BEAUTY STORE</p>
+          <h2>Cuidado, realce e atendimento próximo</h2>
+          <p class="muted">Seleção de itens de beleza e cuidados diários com envio rápido, acompanhamento de pedido e suporte direto.</p>
+        </div>
+        <a href="#produtos" class="btn soft">Ver catálogo completo</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Kelly Beauty Store</strong> · Todos os direitos reservados.</span>
+      <a href="admin.html">Acesso administrativo</a>
+    </div>
+  </footer>
+
+  <aside id="cart-drawer" class="drawer" aria-hidden="true" aria-label="Sacola de compras">
+    <div class="drawer-card">
+      <div class="drawer-head">
+        <h2>Sua sacola</h2>
+        <button id="close-cart" type="button" class="icon-close" aria-label="Fechar sacola">×</button>
+      </div>
+      <div id="cart-items" class="cart-items"></div>
+      <div class="cart-footer">
+        <div class="cart-total-row">
+          <span>Subtotal</span>
+          <strong id="cart-subtotal">R$ 0,00</strong>
+        </div>
+        <form id="checkout-form" class="checkout-form">
+          <label>Nome completo<input id="customer-name" required maxlength="140"></label>
+          <label>WhatsApp / Telefone<input id="customer-phone" required maxlength="40"></label>
+          <label>Endereço de entrega<input id="customer-address" required maxlength="300" placeholder="Rua, número, bairro, cidade"></label>
+          <button id="submit-order" type="submit" class="btn primary full">Finalizar pedido</button>
+          <p id="checkout-message" class="message" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <p id="store-toast" class="toast" role="status"></p>
+</body>
+</html>
