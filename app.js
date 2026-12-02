@@ -345,9 +345,10 @@ async function loadCustomerOrders() {
 
   container.innerHTML = '<p class="small-note">Carregando histórico de compras...</p>';
   try {
+    // Busca usando customer_id (estrutura real do projeto kelly-beauty-store)
     const { data: orders, error: ordersError } = await client.from('orders')
-      .select('id,order_number,subtotal,total,status,status_note,created_at')
-      .eq('user_id', currentUser.id)
+      .select('*')
+      .eq('customer_id', currentUser.id)
       .order('created_at', { ascending: false });
     if (ordersError) throw ordersError;
 
@@ -358,7 +359,7 @@ async function loadCustomerOrders() {
 
     const orderIds = orders.map(o => o.id);
     const { data: items, error: itemsError } = await client.from('order_items')
-      .select('id,order_id,product_id,product_name,unit_price,quantity,line_total,item_status')
+      .select('*')
       .in('order_id', orderIds);
     if (itemsError) throw itemsError;
 
@@ -382,6 +383,7 @@ async function loadCustomerOrders() {
       const orderItems = itemsByOrder.get(String(order.id)) || [];
       const statusText = order.status || 'Aguardando confirmação';
       const statusClass = getOrderStatusClass(statusText);
+      const noteText = order.status_note || order.notes || order.tracking_code || '';
 
       const itemsHtml = orderItems.length
         ? orderItems.map(item => {
@@ -392,7 +394,7 @@ async function loadCustomerOrders() {
                 <div class="small-note">${item.quantity} × ${money(item.unit_price)}${item.item_status ? ` • ${escapeHtml(item.item_status)}` : ''}</div>
                 <span class="product-state-badge ${state.cls}">${escapeHtml(state.label)}</span>
               </div>
-              <strong>${money(item.line_total)}</strong>
+              <strong>${money(item.line_total ?? (item.quantity * item.unit_price))}</strong>
             </div>`;
           }).join('')
         : '<div class="small-note">Itens não detalhados.</div>';
@@ -405,10 +407,10 @@ async function loadCustomerOrders() {
           </div>
           <span class="order-status ${statusClass}">${escapeHtml(statusText)}</span>
         </div>
-        ${order.status_note ? `<div class="order-note">${escapeHtml(order.status_note)}</div>` : ''}
+        ${noteText ? `<div class="order-note">${escapeHtml(noteText)}</div>` : ''}
         <div class="order-items">${itemsHtml}</div>
         <div class="order-footer">
-          <span class="small-note">Frete combinado pelo WhatsApp</span>
+          <span class="small-note">${order.shipping_fee > 0 ? `Frete: ${money(order.shipping_fee)}` : 'Frete combinado pelo WhatsApp'}</span>
           <strong>Total: ${money(order.total ?? order.subtotal)}</strong>
         </div>
       </article>`;
