@@ -1,4 +1,4 @@
-/* Kelly Beauty Store — frontend Supabase resiliente */
+/* Kelly Beauty Store — frontend Supabase com Área do Cliente */
 const SUPABASE_URL = 'https://sucrynkgicciezxyavxz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_eCvv07XLS_RQfY7es_TlTg_vXPeEHYi';
 const WHATSAPP_NUMBER = '556792568389';
@@ -10,6 +10,13 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
+}
+
+function formatDateBr(isoDate) {
+  if (!isoDate) return '';
+  const dt = new Date(isoDate);
+  if (Number.isNaN(dt.getTime())) return String(isoDate);
+  return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 function toast(message) {
@@ -181,10 +188,12 @@ function setAccountButton(user) {
   const button = $('#account-button');
   if (!button) return;
   if (currentUser) {
-    button.textContent = 'Sair';
-    button.title = currentUser.email || 'Conta conectada';
+    button.textContent = 'Minha conta';
+    button.classList.add('signed-in');
+    button.title = currentUser.email || 'Área do cliente';
   } else {
     button.textContent = 'Entrar';
+    button.classList.remove('signed-in');
     button.title = 'Entrar ou criar conta';
   }
 }
@@ -200,6 +209,73 @@ function openAuth() {
   showModal('auth-modal');
 }
 
+function switchCustomerTab(tabName) {
+  const isProfile = tabName === 'profile';
+  $('#tab-profile')?.classList.toggle('active', isProfile);
+  $('#tab-profile')?.setAttribute('aria-selected', isProfile ? 'true' : 'false');
+  $('#tab-orders')?.classList.toggle('active', !isProfile);
+  $('#tab-orders')?.setAttribute('aria-selected', !isProfile ? 'true' : 'false');
+
+  const panelProfile = $('#panel-profile');
+  const panelOrders = $('#panel-orders');
+  if (panelProfile) {
+    panelProfile.classList.toggle('active', isProfile);
+    panelProfile.hidden = !isProfile;
+  }
+  if (panelOrders) {
+    panelOrders.classList.toggle('active', !isProfile);
+    panelOrders.hidden = isProfile;
+  }
+
+  if (!isProfile) {
+    loadCustomerOrders();
+  }
+}
+
+async function openCustomerArea(defaultTab = 'profile') {
+  if (!currentUser) {
+    openAuth();
+    return;
+  }
+  const emailLabel = $('#customer-email-label');
+  if (emailLabel) emailLabel.textContent = currentUser.email || '';
+  showModal('customer-modal');
+  switchCustomerTab(defaultTab);
+  await fillCustomerProfileForm();
+}
+
+async function fetchCustomerProfileData() {
+  const client = initSupabaseClient();
+  if (!client || !currentUser) return null;
+  const { data, error } = await client.from('profiles')
+    .select('full_name,phone,postal_code,street,address_number,complement,neighborhood,city,state')
+    .eq('id', currentUser.id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function fillCustomerProfileForm() {
+  try {
+    const data = await fetchCustomerProfileData();
+    const map = {
+      'profile-name': data?.full_name || currentUser?.user_metadata?.full_name || '',
+      'profile-phone': data?.phone || '',
+      'profile-postal-code': data?.postal_code || '',
+      'profile-street': data?.street || '',
+      'profile-address-number': data?.address_number || '',
+      'profile-complement': data?.complement || '',
+      'profile-neighborhood': data?.neighborhood || '',
+      'profile-city': data?.city || '',
+      'profile-state': data?.state || ''
+    };
+    Object.entries(map).forEach(([id, val]) => {
+      const input = document.getElementById(id);
+      if (input) input.value = val;
+    });
+  } catch (_) {}
+}
+
 function openCheckout() {
   if (!cart.length) {
     toast('Adicione produtos antes de continuar.');
@@ -211,13 +287,9 @@ function openCheckout() {
 }
 
 async function loadCustomerProfile() {
-  const client = initSupabaseClient();
-  if (!client || !currentUser) return;
+  if (!currentUser) return;
   try {
-    const { data } = await client.from('profiles')
-      .select('full_name,phone,postal_code,street,address_number,complement,neighborhood,city,state')
-      .eq('id', currentUser.id)
-      .maybeSingle();
+    const data = await fetchCustomerProfileData();
     if (!data) return;
     const map = {
       'customer-name': 'full_name',
@@ -237,25 +309,123 @@ async function loadCustomerProfile() {
   } catch (_) {}
 }
 
+function getOrderStatusClass(status) {
+  const s = String(status || '').toLowerCase();
+  if (s.includes('entregue') || s.includes('confirmado') || s.includes('enviado')) return 'ok';
+  if (s.includes('cancel') || s.includes('pendente') || s.includes('aguardando')) return 'warn';
+  return '';
+}
+
+function getProductCurrentState(productId, liveMap) {
+  if (!productId) {
+    return { label: 'Situação: item registrado no pedido', cls: '' };
+  }
+  const live = liveMap.get(String(productId));
+  if (!live) {
+    return { label: 'Produto indisponível na vitrine atual', cls: 'off' };
+  }
+  if (live.is_active === false) {
+    return { label: 'Produto pausado / fora de linha', cls: 'off' };
+  }
+  const stockNum = Number(live.stock ?? 0);
+  if (stockNum < 1) {
+    return { label: 'Esgotado no momento', cls: 'warn' };
+  }
+  return { label: `Disponível na loja (${stockNum} em estoque)`, cls: 'ok' };
+}
+
+async function loadCustomerOrders() {
+  const container = $('#customer-orders-list');
+  if (!container) return;
+  const client = initSupabaseClient();
+  if (!client || !currentUser) {
+    container.innerHTML = '<p class="small-note">Entre na sua conta para consultar o histórico de compras.</p>';
+    return;
+  }
+
+  container.innerHTML = '<p class="small-note">Carregando histórico de compras...</p>';
+  try {
+    const { data: orders, error: ordersError } = await client.from('orders')
+      .select('id,order_number,subtotal,total,status,status_note,created_at')
+      .eq('user_id', currentUser.id)
+      .order('created_at', { ascending: false });
+    if (ordersError) throw ordersError;
+
+    if (!Array.isArray(orders) || !orders.length) {
+      container.innerHTML = '<div class="empty-state">Você ainda não possui compras registradas nesta conta.</div>';
+      return;
+    }
+
+    const orderIds = orders.map(o => o.id);
+    const { data: items, error: itemsError } = await client.from('order_items')
+      .select('id,order_id,product_id,product_name,unit_price,quantity,line_total,item_status')
+      .in('order_id', orderIds);
+    if (itemsError) throw itemsError;
+
+    const productIds = [...new Set((items || []).map(i => i.product_id).filter(Boolean))];
+    const liveProductMap = new Map();
+    if (productIds.length) {
+      const { data: liveProds } = await client.from('products')
+        .select('id,name,stock,is_active')
+        .in('id', productIds);
+      (liveProds || []).forEach(p => liveProductMap.set(String(p.id), p));
+    }
+
+    const itemsByOrder = new Map();
+    (items || []).forEach(item => {
+      const key = String(item.order_id);
+      if (!itemsByOrder.has(key)) itemsByOrder.set(key, []);
+      itemsByOrder.get(key).push(item);
+    });
+
+    container.innerHTML = orders.map(order => {
+      const orderItems = itemsByOrder.get(String(order.id)) || [];
+      const statusText = order.status || 'Aguardando confirmação';
+      const statusClass = getOrderStatusClass(statusText);
+
+      const itemsHtml = orderItems.length
+        ? orderItems.map(item => {
+            const state = getProductCurrentState(item.product_id, liveProductMap);
+            return `<div class="order-item-row">
+              <div>
+                <strong>${escapeHtml(item.product_name)}</strong>
+                <div class="small-note">${item.quantity} × ${money(item.unit_price)}${item.item_status ? ` • ${escapeHtml(item.item_status)}` : ''}</div>
+                <span class="product-state-badge ${state.cls}">${escapeHtml(state.label)}</span>
+              </div>
+              <strong>${money(item.line_total)}</strong>
+            </div>`;
+          }).join('')
+        : '<div class="small-note">Itens não detalhados.</div>';
+
+      return `<article class="order-card">
+        <div class="order-top">
+          <div>
+            <div class="order-number">Pedido ${escapeHtml(order.order_number)}</div>
+            <div class="order-date">Realizado em ${escapeHtml(formatDateBr(order.created_at))}</div>
+          </div>
+          <span class="order-status ${statusClass}">${escapeHtml(statusText)}</span>
+        </div>
+        ${order.status_note ? `<div class="order-note">${escapeHtml(order.status_note)}</div>` : ''}
+        <div class="order-items">${itemsHtml}</div>
+        <div class="order-footer">
+          <span class="small-note">Frete combinado pelo WhatsApp</span>
+          <strong>Total: ${money(order.total ?? order.subtotal)}</strong>
+        </div>
+      </article>`;
+    }).join('');
+  } catch (err) {
+    console.error('Erro ao carregar histórico:', err);
+    container.innerHTML = '<div class="empty-state">Não foi possível carregar suas compras agora. Tente atualizar em instantes.</div>';
+  }
+}
+
 function digits(value) {
   return String(value || '').replace(/\D/g, '');
 }
 
 function buildWhatsAppMessage(order, items, address) {
   const lines = items.map(item => `• ${item.product_name} — ${item.quantity} × ${money(item.unit_price)} = ${money(item.line_total)}`).join('\n');
-  return `Olá! Gostaria de confirmar meu pedido na Kelly Beauty Store.
-
-Pedido: ${order.order_number}
-
-${lines}
-
-Subtotal: ${money(order.subtotal)}
-Frete: a combinar
-Total parcial: ${money(order.total)}
-
-Entrega: ${address.street}, ${address.number}${address.complement ? ' - ' + address.complement : ''}, ${address.neighborhood}, ${address.city}/${address.state}, CEP ${address.postal_code}.
-
-Por favor, confirme a disponibilidade e informe as opções de pagamento e entrega.`;
+  return `Olá! Gostaria de confirmar meu pedido na Kelly Beauty Store.\n\nPedido: ${order.order_number}\n\n${lines}\n\nSubtotal: ${money(order.subtotal)}\nFrete: a combinar\nTotal parcial: ${money(order.total)}\n\nEntrega: ${address.street}, ${address.number}${address.complement ? ' - ' + address.complement : ''}, ${address.neighborhood}, ${address.city}/${address.state}, CEP ${address.postal_code}.\n\nPor favor, confirme a disponibilidade e informe as opções de pagamento e entrega.`;
 }
 
 async function loadBanners() {
@@ -358,18 +528,63 @@ function bindEvents() {
       openAuth();
       return;
     }
+    await openCustomerArea('profile');
+  });
+
+  $('#customer-logout')?.addEventListener('click', async () => {
     const client = initSupabaseClient();
-    if (!client) {
-      setAccountButton(null);
-      return;
-    }
-    const { error } = await client.auth.signOut();
-    if (error) {
-      toast('Não foi possível sair da conta.');
-      return;
+    if (client) {
+      const { error } = await client.auth.signOut();
+      if (error) {
+        toast('Não foi possível sair da conta.');
+        return;
+      }
     }
     setAccountButton(null);
+    hideModal('customer-modal');
     toast('Você saiu da sua conta.');
+  });
+
+  document.querySelectorAll('.tab-button[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchCustomerTab(btn.dataset.tab));
+  });
+
+  $('#refresh-orders')?.addEventListener('click', () => loadCustomerOrders());
+
+  $('#profile-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const client = initSupabaseClient();
+    if (!client || !currentUser) {
+      toast('Entre na sua conta para salvar seus dados.');
+      return;
+    }
+    const button = $('#save-profile');
+    button.disabled = true;
+    button.textContent = 'Salvando...';
+    try {
+      const payload = {
+        id: currentUser.id,
+        full_name: $('#profile-name').value.trim(),
+        phone: $('#profile-phone').value.trim(),
+        postal_code: $('#profile-postal-code').value.trim(),
+        street: $('#profile-street').value.trim(),
+        address_number: $('#profile-address-number').value.trim(),
+        complement: $('#profile-complement').value.trim(),
+        neighborhood: $('#profile-neighborhood').value.trim(),
+        city: $('#profile-city').value.trim(),
+        state: $('#profile-state').value.trim().toUpperCase(),
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await client.from('profiles').upsert(payload, { onConflict: 'id' });
+      if (error) throw error;
+      toast('Dados atualizados com sucesso!');
+    } catch (error) {
+      console.error('Erro ao salvar perfil:', error);
+      toast(error.message || 'Não foi possível salvar seus dados.');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Salvar meus dados';
+    }
   });
 
   $('#auth-toggle')?.addEventListener('click', () => {
@@ -412,7 +627,11 @@ function bindEvents() {
       }
       setAccountButton(result.data.user || result.data.session?.user);
       hideModal('auth-modal');
-      if (cart.length) openCheckout();
+      if (cart.length) {
+        openCheckout();
+      } else {
+        await openCustomerArea('profile');
+      }
     } catch (error) {
       console.error(error);
       toast(error.message || 'Não foi possível autenticar. Confira seus dados.');
@@ -460,7 +679,8 @@ function bindEvents() {
       const customerName = $('#customer-name').value.trim();
       const customerPhone = $('#customer-phone').value.trim();
 
-      await client.from('profiles').update({
+      await client.from('profiles').upsert({
+        id: currentUser.id,
         full_name: customerName,
         phone: customerPhone,
         postal_code: address.postal_code,
@@ -469,8 +689,9 @@ function bindEvents() {
         complement: address.complement,
         neighborhood: address.neighborhood,
         city: address.city,
-        state: address.state
-      }).eq('id', currentUser.id);
+        state: address.state,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'id' });
 
       const { data: order, error } = await client.rpc('create_store_order', {
         p_customer_name: customerName,
@@ -590,7 +811,16 @@ function bindEvents() {
     event.target.value = event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
   });
 
+  $('#profile-state')?.addEventListener('input', event => {
+    event.target.value = event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+  });
+
   $('#postal-code')?.addEventListener('input', event => {
+    const v = digits(event.target.value).slice(0, 8);
+    event.target.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v;
+  });
+
+  $('#profile-postal-code')?.addEventListener('input', event => {
     const v = digits(event.target.value).slice(0, 8);
     event.target.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v;
   });
