@@ -242,8 +242,7 @@ function digits(value) {
 }
 
 function buildWhatsAppMessage(order, items, address) {
-  const lines = items.map(item => `• ${item.product_name} — ${item.quantity} × ${money(item.unit_price)} = ${money(item.line_total)}`).join('
-');
+  const lines = items.map(item => `• ${item.product_name} — ${item.quantity} × ${money(item.unit_price)} = ${money(item.line_total)}`).join('\n');
   return `Olá! Gostaria de confirmar meu pedido na Kelly Beauty Store.
 
 Pedido: ${order.order_number}
