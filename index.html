@@ -115,6 +115,70 @@
     </section>
   </div>
 
+  <div id="customer-modal" class="modal" aria-hidden="true">
+    <section class="modal-panel customer-panel" role="dialog" aria-modal="true" aria-labelledby="customer-title">
+      <button class="modal-close" type="button" data-close="customer-modal" aria-label="Fechar">×</button>
+      <div class="customer-header">
+        <div>
+          <p class="eyebrow">ÁREA DO CLIENTE</p>
+          <h2 id="customer-title">Minha conta</h2>
+          <p id="customer-email-label" class="small-note"></p>
+        </div>
+        <button id="customer-logout" class="secondary-button" type="button">Sair da conta</button>
+      </div>
+
+      <div class="customer-tabs" role="tablist" aria-label="Seções da conta">
+        <button id="tab-profile" class="tab-button active" type="button" role="tab" aria-selected="true" data-tab="profile">Meus dados</button>
+        <button id="tab-orders" class="tab-button" type="button" role="tab" aria-selected="false" data-tab="orders">Minhas compras</button>
+      </div>
+
+      <div id="panel-profile" class="customer-tab-panel active">
+        <form id="profile-form" class="form-grid">
+          <label class="span-2">Nome completo
+            <input id="profile-name" autocomplete="name" required maxlength="120">
+          </label>
+          <label>WhatsApp com DDD
+            <input id="profile-phone" type="tel" autocomplete="tel" placeholder="(67) 99999-9999" maxlength="20">
+          </label>
+          <label>CEP
+            <input id="profile-postal-code" autocomplete="postal-code" maxlength="9">
+          </label>
+          <label class="span-2">Rua / Avenida
+            <input id="profile-street" autocomplete="address-line1" maxlength="160">
+          </label>
+          <label>Número
+            <input id="profile-address-number" maxlength="20">
+          </label>
+          <label>Complemento
+            <input id="profile-complement" autocomplete="address-line2" maxlength="100">
+          </label>
+          <label>Bairro
+            <input id="profile-neighborhood" maxlength="100">
+          </label>
+          <label>Cidade
+            <input id="profile-city" autocomplete="address-level2" maxlength="100">
+          </label>
+          <label>Estado (UF)
+            <input id="profile-state" autocomplete="address-level1" maxlength="2" placeholder="MS">
+          </label>
+          <div class="span-2">
+            <button id="save-profile" class="primary-button full" type="submit">Salvar meus dados</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="panel-orders" class="customer-tab-panel" hidden>
+        <div class="orders-toolbar">
+          <p class="small-note">Acompanhe o histórico de compras, o status de cada pedido e a situação atual dos produtos na loja.</p>
+          <button id="refresh-orders" class="ghost-button" type="button">Atualizar</button>
+        </div>
+        <div id="customer-orders-list" class="orders-list">
+          <p class="small-note">Carregando histórico de compras...</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <div id="checkout-modal" class="modal" aria-hidden="true">
     <section class="modal-panel checkout-panel" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
       <button class="modal-close" type="button" data-close="checkout-modal" aria-label="Fechar">×</button>
