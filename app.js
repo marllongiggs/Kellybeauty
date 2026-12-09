@@ -2,6 +2,7 @@
 const SUPABASE_URL = 'https://sucrynkgicciezxyavxz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_eCvv07XLS_RQfY7es_TlTg_vXPeEHYi';
 const WHATSAPP_NUMBER = '556792568389';
+const INSTAGRAM_URL = 'https://www.instagram.com/kelly_beautystore?dmpr=MXd6YjRic3ZxM2lvZA==';
 
 const $ = selector => document.querySelector(selector);
 const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -345,7 +346,6 @@ async function loadCustomerOrders() {
 
   container.innerHTML = '<p class="small-note">Carregando histórico de compras...</p>';
   try {
-    // Busca usando customer_id (estrutura real do projeto kelly-beauty-store)
     const { data: orders, error: ordersError } = await client.from('orders')
       .select('*')
       .eq('customer_id', currentUser.id)
@@ -522,6 +522,11 @@ async function refreshSession() {
 }
 
 function bindEvents() {
+  ['#link-instagram', '#footer-instagram'].forEach(sel => {
+    const el = $(sel);
+    if (el && INSTAGRAM_URL) el.href = INSTAGRAM_URL;
+  });
+
   const yearEl = $('#year');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
