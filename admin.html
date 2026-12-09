@@ -3,161 +3,596 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Painel de controle — Kelly Beauty Store">
-  <title>Painel de Controle • Kelly Beauty Store</title>
+  <meta name="description" content="Painel administrativo — Kelly Beauty Store">
+  <title>Painel Administrativo • Kelly Beauty Store</title>
   <link rel="stylesheet" href="admin.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <script defer src="admin.js"></script>
 </head>
 <body>
-  <header class="admin-header">
-    <a class="brand" href="index.html" aria-label="Voltar para a vitrine">
-      <span class="brand-mark">
-        <img src="logo-kelly-beauty.png" alt="Logo Kelly Beauty Store" onload="this.classList.add('loaded');document.getElementById('admin-logo-fallback')?.classList.add('hidden')" onerror="this.classList.remove('loaded')">
-        <span id="admin-logo-fallback">KB</span>
-      </span>
-      <span><strong>Kelly Beauty</strong><small>PAINEL DE CONTROLE</small></span>
-    </a>
+  <div id="global-message" class="global-message" role="status" aria-live="polite"></div>
 
-    <nav class="admin-nav" aria-label="Navegação do painel">
-      <a class="ghost-link" href="index.html">Ver vitrine</a>
-      <button id="admin-refresh" class="secondary-button" type="button">Atualizar</button>
-      <button id="admin-logout" class="secondary-button hidden" type="button">Sair</button>
-    </nav>
-  </header>
+  <!-- Tela de Login -->
+  <main id="login-view" class="login-shell">
+    <section class="login-card">
+      <div class="brand-center">
+        <span class="brand-mark large">
+          <img src="logo-kelly-beauty.png" alt="Logo Kelly Beauty Store" onload="this.classList.add('loaded');this.nextElementSibling.classList.add('hidden')" onerror="this.classList.remove('loaded')">
+          <span>KB</span>
+        </span>
+        <p class="eyebrow">PAINEL ADMINISTRATIVO</p>
+        <h1>Kelly Beauty Store</h1>
+        <p class="hint">Entre com a conta de administradora para gerenciar a loja.</p>
+      </div>
 
-  <main class="admin-main">
-    <!-- Bloco de acesso administrativo -->
-    <section id="admin-login-section" class="admin-card auth-box">
-      <p class="eyebrow">ACESSO RESTRITO</p>
-      <h1>Entrar no painel</h1>
-      <p class="muted-text">Use as credenciais da administração para gerenciar pedidos, produtos e destaques.</p>
-      <form id="admin-login-form" class="stack-form">
+      <form id="login-form" class="stack-form">
         <label>E-mail
-          <input id="admin-email" type="email" autocomplete="email" required>
+          <input id="login-email" type="email" autocomplete="email" required placeholder="edikellyb@gmail.com">
         </label>
         <label>Senha
-          <input id="admin-password" type="password" autocomplete="current-password" required>
+          <input id="login-password" type="password" autocomplete="current-password" required>
         </label>
-        <button id="admin-login-submit" class="primary-button full" type="submit">Entrar no painel</button>
+        <p id="login-message" class="message"></p>
+        <button id="login-submit" class="primary-button full" type="submit">Entrar no painel</button>
       </form>
-    </section>
 
-    <!-- Conteúdo principal do painel -->
-    <section id="admin-dashboard" class="hidden">
-      <div class="dashboard-top">
-        <div>
-          <p class="eyebrow">GESTÃO DA LOJA</p>
-          <h1>Painel de Controle</h1>
-          <p id="admin-user-email" class="muted-text"></p>
-        </div>
+      <div class="login-footer">
+        <a href="index.html">← Voltar para a vitrine</a>
       </div>
-
-      <div class="kpi-grid">
-        <article class="kpi-card">
-          <span>Pedidos registrados</span>
-          <strong id="kpi-orders">0</strong>
-        </article>
-        <article class="kpi-card">
-          <span>Faturamento em pedidos</span>
-          <strong id="kpi-revenue">R$ 0,00</strong>
-        </article>
-        <article class="kpi-card">
-          <span>Produtos ativos</span>
-          <strong id="kpi-products">0</strong>
-        </article>
-      </div>
-
-      <div class="admin-tabs" role="tablist" aria-label="Seções do painel">
-        <button class="tab-btn active" type="button" data-admin-tab="orders">Pedidos</button>
-        <button class="tab-btn" type="button" data-admin-tab="products">Produtos</button>
-        <button class="tab-btn" type="button" data-admin-tab="banners">Destaques</button>
-      </div>
-
-      <!-- Aba Pedidos -->
-      <section id="admin-panel-orders" class="admin-tab-panel active">
-        <div class="admin-card">
-          <div class="card-head">
-            <h2>Pedidos recentes</h2>
-            <input id="admin-order-search" type="search" placeholder="Buscar por número ou cliente...">
-          </div>
-          <div id="admin-orders-list" class="list-stack">
-            <p class="muted-text">Carregando pedidos...</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Aba Produtos -->
-      <section id="admin-panel-products" class="admin-tab-panel hidden">
-        <div class="admin-grid-2">
-          <form id="admin-product-form" class="admin-card stack-form">
-            <h2>Novo produto</h2>
-            <label>Nome do produto
-              <input id="prod-name" required maxlength="140">
-            </label>
-            <label>Preço (R$)
-              <input id="prod-price" type="number" step="0.01" min="0" required>
-            </label>
-            <label>Estoque inicial
-              <input id="prod-stock" type="number" step="1" min="0" value="10" required>
-            </label>
-            <label>URL da imagem
-              <input id="prod-image" type="url" placeholder="https://...">
-            </label>
-            <label>Descrição
-              <textarea id="prod-desc" rows="3" maxlength="400"></textarea>
-            </label>
-            <label class="check-row">
-              <input id="prod-active" type="checkbox" checked>
-              <span>Produto ativo na vitrine</span>
-            </label>
-            <button id="prod-submit" class="primary-button full" type="submit">Salvar produto</button>
-          </form>
-
-          <div class="admin-card">
-            <h2>Catálogo cadastrado</h2>
-            <div id="admin-products-list" class="list-stack">
-              <p class="muted-text">Carregando catálogo...</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Aba Destaques / Carrossel -->
-      <section id="admin-panel-banners" class="admin-tab-panel hidden">
-        <div class="admin-grid-2">
-          <form id="admin-banner-form" class="admin-card stack-form">
-            <h2>Novo slide de destaque</h2>
-            <label>Etiqueta (eyebrow)
-              <input id="banner-eyebrow" value="KELLY BEAUTY STORE" maxlength="80">
-            </label>
-            <label>Título
-              <input id="banner-title" required maxlength="140">
-            </label>
-            <label>Subtítulo
-              <input id="banner-subtitle" maxlength="240">
-            </label>
-            <label>URL da imagem
-              <input id="banner-image" type="url" placeholder="https://...">
-            </label>
-            <label class="check-row">
-              <input id="banner-active" type="checkbox" checked>
-              <span>Exibir no carrossel</span>
-            </label>
-            <button class="primary-button full" type="submit">Salvar destaque</button>
-          </form>
-
-          <div class="admin-card">
-            <h2>Destaques ativos</h2>
-            <div id="admin-banners-list" class="list-stack">
-              <p class="muted-text">Carregando destaques...</p>
-            </div>
-          </div>
-        </div>
-      </section>
     </section>
   </main>
 
-  <div id="admin-toast" role="status" aria-live="polite"></div>
+  <!-- Painel Administrativo -->
+  <div id="admin-view" class="admin-layout" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="index.html" aria-label="Kelly Beauty Store">
+        <span class="brand-mark">
+          <img src="logo-kelly-beauty.png" alt="Logo Kelly Beauty Store" onload="this.classList.add('loaded');this.nextElementSibling.classList.add('hidden')" onerror="this.classList.remove('loaded')">
+          <span>KB</span>
+        </span>
+        <span><strong>Kelly Beauty</strong><small>ADMINISTRAÇÃO</small></span>
+      </a>
+
+      <nav class="side-nav" aria-label="Menu administrativo">
+        <button type="button" class="nav-item active" data-section="overview">Visão geral</button>
+        <button type="button" class="nav-item" data-section="orders">Pedidos</button>
+        <button type="button" class="nav-item" data-section="products">Produtos</button>
+        <button type="button" class="nav-item" data-section="stock">Estoque</button>
+        <button type="button" class="nav-item" data-section="categories">Categorias</button>
+        <button type="button" class="nav-item" data-section="banners">Banners / Slides</button>
+        <button type="button" class="nav-item" data-section="reports">Relatórios PDF</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span id="admin-email" class="admin-email-badge"></span>
+        <a class="secondary-button full" href="index.html">Ver vitrine</a>
+        <button id="logout-button" class="secondary-button full" type="button">Sair</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">KELLY BEAUTY STORE</p>
+          <h1 id="page-title">Visão geral</h1>
+        </div>
+        <div class="topbar-actions">
+          <button id="quick-scan-button" class="secondary-button" type="button">Ler código de barras</button>
+          <button id="refresh-button" class="primary-button" type="button">Atualizar</button>
+        </div>
+      </header>
+
+      <!-- Seção: Visão Geral -->
+      <section id="section-overview" class="page-section">
+        <div id="low-stock-banner" class="alert-banner" hidden>
+          <div>
+            <strong id="low-stock-banner-title">Alerta de estoque baixo</strong>
+            <p id="low-stock-banner-text"></p>
+          </div>
+          <button type="button" class="secondary-button" data-go="stock">Ver estoque</button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span>Total de pedidos</span>
+            <strong id="stat-orders">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Pedidos em aberto</span>
+            <strong id="stat-open">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Faturamento concluído</span>
+            <strong id="stat-revenue">R$ 0,00</strong>
+          </article>
+          <article class="stat-card">
+            <span>Produtos ativos</span>
+            <strong id="stat-products">0</strong>
+          </article>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Pedidos recentes</h2>
+            <button type="button" class="secondary-button" data-go="orders">Gerenciar pedidos</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Cliente</th>
+                  <th>Data</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recent-orders">
+                <tr><td colspan="5">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Pedidos -->
+      <section id="section-orders" class="page-section" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Todos os pedidos</h2>
+            <input id="order-search" type="search" placeholder="Buscar pedido, cliente ou telefone...">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Cliente</th>
+                  <th>Data</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="orders-table">
+                <tr><td colspan="6">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Produtos -->
+      <section id="section-products" class="page-section" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Catálogo de produtos</h2>
+            <div class="head-actions">
+              <input id="product-search" type="search" placeholder="Buscar produto ou código...">
+              <button id="new-product" class="primary-button" type="button">+ Novo produto</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Categoria</th>
+                  <th>Preço</th>
+                  <th>Estoque</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="products-table">
+                <tr><td colspan="6">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Estoque -->
+      <section id="section-stock" class="page-section" hidden>
+        <div id="stock-alerts-box" class="alert-banner" hidden>
+          <div>
+            <strong>Produtos abaixo do estoque mínimo</strong>
+            <p id="stock-alerts-list"></p>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Controle de estoque</h2>
+            <div class="head-actions">
+              <input id="stock-search" type="search" placeholder="Filtrar estoque...">
+              <button id="stock-scan-button" class="secondary-button" type="button">Escanear código</button>
+              <button id="new-movement-button" class="primary-button" type="button">+ Movimentar estoque</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Código</th>
+                  <th>Qtd.</th>
+                  <th>Mín.</th>
+                  <th>Validade</th>
+                  <th>Custo unit.</th>
+                  <th>Situação</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="stock-table">
+                <tr><td colspan="8">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Histórico de movimentações</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Produto</th>
+                  <th>Tipo</th>
+                  <th>Qtd.</th>
+                  <th>Custo unit.</th>
+                  <th>Motivo / Obs.</th>
+                </tr>
+              </thead>
+              <tbody id="stock-movements-table">
+                <tr><td colspan="6">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Categorias -->
+      <section id="section-categories" class="page-section" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Categorias</h2>
+            <button id="new-category" class="primary-button" type="button">+ Nova categoria</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Slug</th>
+                  <th>Descrição</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="categories-table">
+                <tr><td colspan="5">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Banners / Slides -->
+      <section id="section-banners" class="page-section" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Banners e slides do carrossel</h2>
+            <button id="new-banner" class="primary-button" type="button">+ Novo slide</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Etiqueta</th>
+                  <th>Título / Subtítulo</th>
+                  <th>Botão</th>
+                  <th>Ordem</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="banners-table">
+                <tr><td colspan="6">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Relatórios PDF -->
+      <section id="section-reports" class="page-section" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Relatórios gerenciais</h2>
+            <button id="export-report-pdf" class="primary-button" type="button">Exportar PDF</button>
+          </div>
+
+          <div class="report-tabs">
+            <button type="button" class="report-tab active" data-report="sales">Vendas</button>
+            <button type="button" class="report-tab" data-report="stock">Estoque</button>
+            <button type="button" class="report-tab" data-report="profitability">Lucro e Rentabilidade</button>
+          </div>
+
+          <div class="filters-grid">
+            <label>Data inicial
+              <input id="report-date-from" type="date">
+            </label>
+            <label>Data final
+              <input id="report-date-to" type="date">
+            </label>
+            <label>Categoria
+              <select id="report-category"></select>
+            </label>
+            <label>Produto
+              <select id="report-product"></select>
+            </label>
+            <div class="filter-actions">
+              <button id="clear-report-filters" class="secondary-button" type="button">Limpar filtros</button>
+            </div>
+          </div>
+
+          <p id="report-message" class="message"></p>
+          <div id="report-summary" class="report-kpis"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead id="report-thead"></thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Dialog: Produto -->
+  <div id="product-dialog" class="dialog" aria-hidden="true">
+    <section class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="product-dialog-title">
+      <button type="button" class="dialog-close" data-close="product-dialog" aria-label="Fechar">×</button>
+      <h2 id="product-dialog-title">Novo produto</h2>
+      <form id="product-form" class="form-grid">
+        <input id="product-id" type="hidden">
+        <label class="span-2">Nome do produto
+          <input id="product-name" required maxlength="150">
+        </label>
+        <label>Categoria
+          <select id="product-category"></select>
+        </label>
+        <label>Código de barras
+          <div class="inline-field">
+            <input id="product-barcode" maxlength="80">
+            <button type="button" class="secondary-button" data-open-scanner="product-barcode">Ler</button>
+          </div>
+        </label>
+        <label>Preço de venda (R$)
+          <input id="product-price" type="number" step="0.01" min="0" required>
+        </label>
+        <label>Preço anterior / riscado (R$)
+          <input id="product-compare" type="number" step="0.01" min="0">
+        </label>
+        <label>Preço de custo (R$)
+          <input id="product-cost" type="number" step="0.01" min="0">
+        </label>
+        <label>Estoque atual
+          <input id="product-stock" type="number" step="1" min="0" value="0" required>
+        </label>
+        <label>Estoque mínimo
+          <input id="product-min-stock" type="number" step="1" min="0" value="0">
+        </label>
+        <label>Validade
+          <input id="product-expiration" type="date">
+        </label>
+        <label class="span-2">Descrição
+          <textarea id="product-description" rows="3" maxlength="800"></textarea>
+        </label>
+        <label>Imagem principal
+          <input id="product-image" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label>Galeria de fotos
+          <input id="product-gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        </label>
+        <div id="current-images" class="images-row span-2"></div>
+        <label class="check-row span-2">
+          <input id="product-active" type="checkbox" checked>
+          <span>Produto ativo na vitrine</span>
+        </label>
+        <p id="product-message" class="message span-2"></p>
+        <div class="span-2">
+          <button id="save-product" class="primary-button full" type="submit">Salvar produto</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Dialog: Movimentação de Estoque -->
+  <div id="stock-movement-dialog" class="dialog" aria-hidden="true">
+    <section class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="stock-dialog-title">
+      <button type="button" class="dialog-close" data-close="stock-movement-dialog" aria-label="Fechar">×</button>
+      <h2 id="stock-dialog-title">Movimentar estoque</h2>
+      <form id="stock-movement-form" class="form-grid">
+        <label class="span-2">Código de barras (Enter para buscar)
+          <div class="inline-field">
+            <input id="movement-barcode" maxlength="80">
+            <button type="button" class="secondary-button" data-open-scanner="movement-barcode">Ler</button>
+          </div>
+        </label>
+        <label class="span-2">Produto
+          <select id="movement-product" required></select>
+        </label>
+        <label>Tipo de movimentação
+          <select id="movement-type" required>
+            <option value="in">Entrada (+)</option>
+            <option value="out">Saída (−)</option>
+            <option value="adjust_positive">Ajuste positivo (+)</option>
+            <option value="adjust_negative">Ajuste negativo (−)</option>
+          </select>
+        </label>
+        <label>Quantidade
+          <input id="movement-qty" type="number" step="1" min="1" value="1" required>
+        </label>
+        <label>Custo unitário (R$)
+          <input id="movement-unit-cost" type="number" step="0.01" min="0">
+        </label>
+        <label>Validade do lote
+          <input id="movement-expiration" type="date">
+        </label>
+        <label class="span-2">Motivo / Observação
+          <input id="movement-reason" maxlength="200" placeholder="Ex.: Reposição de fornecedor">
+        </label>
+        <p id="stock-message" class="message span-2"></p>
+        <div class="span-2">
+          <button id="save-movement" class="primary-button full" type="submit">Registrar movimentação</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Dialog: Categoria -->
+  <div id="category-dialog" class="dialog" aria-hidden="true">
+    <section class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="category-dialog-title">
+      <button type="button" class="dialog-close" data-close="category-dialog" aria-label="Fechar">×</button>
+      <h2 id="category-dialog-title">Nova categoria</h2>
+      <form id="category-form" class="stack-form">
+        <input id="category-id" type="hidden">
+        <label>Nome
+          <input id="category-name" required maxlength="100">
+        </label>
+        <label>Slug (URL)
+          <input id="category-slug" required maxlength="100">
+        </label>
+        <label>Descrição
+          <textarea id="category-description" rows="2" maxlength="300"></textarea>
+        </label>
+        <label class="check-row">
+          <input id="category-active" type="checkbox" checked>
+          <span>Categoria ativa</span>
+        </label>
+        <p id="category-message" class="message"></p>
+        <button id="save-category" class="primary-button full" type="submit">Salvar categoria</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Dialog: Banner / Slide -->
+  <div id="banner-dialog" class="dialog" aria-hidden="true">
+    <section class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="banner-dialog-title">
+      <button type="button" class="dialog-close" data-close="banner-dialog" aria-label="Fechar">×</button>
+      <h2 id="banner-dialog-title">Novo slide</h2>
+      <form id="banner-form" class="form-grid">
+        <input id="banner-id" type="hidden">
+        <label>Etiqueta (eyebrow)
+          <input id="banner-eyebrow" maxlength="80">
+        </label>
+        <label>Ordem de exibição
+          <input id="banner-sort-order" type="number" step="1" value="1">
+        </label>
+        <label class="span-2">Título principal
+          <input id="banner-title" required maxlength="140">
+        </label>
+        <label class="span-2">Subtítulo
+          <input id="banner-subtitle" maxlength="240">
+        </label>
+        <label>Texto do botão
+          <input id="banner-cta-label" maxlength="60">
+        </label>
+        <label>Link do botão
+          <input id="banner-cta-url" maxlength="240" value="#produtos">
+        </label>
+        <label class="span-2">URL da imagem (opcional)
+          <input id="banner-image-url" type="url" placeholder="https://...">
+        </label>
+        <label class="span-2">Ou enviar imagem do dispositivo
+          <input id="banner-image-file" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <div id="banner-current-image" class="images-row span-2"></div>
+        <label class="check-row span-2">
+          <input id="banner-active" type="checkbox" checked>
+          <span>Slide ativo no carrossel</span>
+        </label>
+        <p id="banner-message" class="message span-2"></p>
+        <div class="span-2">
+          <button id="save-banner" class="primary-button full" type="submit">Salvar slide</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Dialog: Pedido -->
+  <div id="order-dialog" class="dialog" aria-hidden="true">
+    <section class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="order-dialog-title">
+      <button type="button" class="dialog-close" data-close="order-dialog" aria-label="Fechar">×</button>
+      <h2 id="order-dialog-title">Pedido</h2>
+      <div id="order-summary" class="order-summary-box"></div>
+      <form id="order-form" class="form-grid">
+        <input id="order-id" type="hidden">
+        <label>Status do pedido
+          <select id="order-status">
+            <option value="new">Novo pedido</option>
+            <option value="awaiting_whatsapp">Aguardando WhatsApp</option>
+            <option value="awaiting_payment">Aguardando pagamento</option>
+            <option value="payment_confirmed">Pagamento confirmado</option>
+            <option value="preparing">Preparando</option>
+            <option value="shipped">Enviado</option>
+            <option value="completed">Concluído</option>
+            <option value="canceled">Cancelado</option>
+          </select>
+        </label>
+        <label>Forma de pagamento
+          <input id="order-payment" maxlength="80" placeholder="Pix, Cartão, Dinheiro...">
+        </label>
+        <label>Subtotal (R$)
+          <input id="order-subtotal" type="number" step="0.01" readonly>
+        </label>
+        <label>Frete (R$)
+          <input id="order-shipping" type="number" step="0.01" min="0">
+        </label>
+        <label>Total (R$)
+          <input id="order-total" type="number" step="0.01" readonly>
+        </label>
+        <label>Código de rastreio
+          <input id="order-tracking" maxlength="100">
+        </label>
+        <label class="span-2">Observações internas / para cliente
+          <textarea id="order-notes" rows="2" maxlength="400"></textarea>
+        </label>
+        <p id="order-message" class="message span-2"></p>
+        <div class="span-2">
+          <button id="save-order" class="primary-button full" type="submit">Salvar pedido</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Dialog: Leitor de Código de Barras -->
+  <div id="barcode-scanner-dialog" class="dialog" aria-hidden="true">
+    <section class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="scanner-title">
+      <button type="button" class="dialog-close" data-close="barcode-scanner-dialog" aria-label="Fechar">×</button>
+      <h2 id="scanner-title">Leitor de código de barras</h2>
+      <p id="scanner-camera-status" class="hint">Iniciando câmera...</p>
+      <div class="scanner-box">
+        <video id="scanner-video" autoplay playsinline muted></video>
+      </div>
+      <div class="stack-form">
+        <label>Código lido ou digitado
+          <input id="scanner-manual-input" maxlength="80" placeholder="Aponte a câmera ou digite o código">
+        </label>
+        <div id="scanner-product-preview" class="preview-box"></div>
+        <p id="scanner-message" class="message"></p>
+        <button id="scanner-confirm-btn" class="primary-button full" type="button">Usar este código</button>
+      </div>
+    </section>
+  </div>
 </body>
 </html>
