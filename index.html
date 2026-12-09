@@ -12,7 +12,10 @@
 <body>
   <header class="site-header">
     <a class="brand" href="#" aria-label="Kelly Beauty Store início">
-      <span class="brand-mark">KB</span>
+      <span class="brand-mark">
+        <img id="brand-logo-img" src="logo-kelly-beauty.png" alt="Logo Kelly Beauty Store" onload="this.classList.add('loaded');document.getElementById('brand-mark-fallback')?.classList.add('hidden')" onerror="this.classList.remove('loaded')">
+        <span id="brand-mark-fallback">KB</span>
+      </span>
       <span><strong>Kelly Beauty</strong><small>STORE</small></span>
     </a>
     <nav aria-label="Navegação principal">
@@ -31,9 +34,12 @@
         <p>Descubra produtos escolhidos para fazer parte da sua rotina.</p>
         <a class="primary-button" href="#produtos">Explorar produtos</a>
       </div>
-      <div class="hero-art" aria-label="Cosméticos e cuidados pessoais">
+      <div class="hero-art" aria-label="Logo oficial Kelly Beauty Store">
         <div class="art-circle"></div>
-        <div class="art-label">Kelly<br><b>Beauty</b></div>
+        <div class="art-logo-frame">
+          <img src="logo-kelly-beauty.png" alt="Kelly Beauty Store" onload="this.classList.add('loaded');this.nextElementSibling.classList.add('hidden')" onerror="this.classList.remove('loaded')">
+          <div class="art-label">Kelly<br><b>Beauty</b></div>
+        </div>
       </div>
     </section>
 
@@ -69,11 +75,20 @@
       <p class="eyebrow">KELLY BEAUTY STORE</p>
       <h2>Beleza que combina com você.</h2>
       <p>Beleza • Autocuidado • Confiança</p>
+      <div class="social-links" aria-label="Instagram da Kelly Beauty Store">
+        <a id="link-instagram" class="social-pill" href="https://www.instagram.com/kelly_beautystore?dmpr=MXd6YjRic3ZxM2lvZA==" target="_blank" rel="noopener noreferrer" aria-label="Seguir @kelly_beautystore no Instagram">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+          <span>@kelly_beautystore</span>
+        </a>
+      </div>
     </section>
   </main>
 
   <footer>
     <span>© <span id="year"></span> Kelly Beauty Store</span>
+    <div class="footer-social">
+      <a id="footer-instagram" href="https://www.instagram.com/kelly_beautystore?dmpr=MXd6YjRic3ZxM2lvZA==" target="_blank" rel="noopener noreferrer">Instagram (@kelly_beautystore)</a>
+    </div>
     <span>Beleza • Autocuidado • Confiança</span>
   </footer>
 
