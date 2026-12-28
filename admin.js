@@ -23,6 +23,7 @@ let currentUser = null;
 let products = [];
 let categories = [];
 let banners = [];
+let reels = [];
 let orders = [];
 let stockMovements = [];
 let editingGallery = [];
@@ -106,7 +107,7 @@ function showLogin(message='') {
 }
 
 async function loadAll() {
-  await Promise.all([loadProducts(), loadCategories(), loadBanners(), loadOrders(), loadStockMovements()]);
+  await Promise.all([loadProducts(), loadCategories(), loadBanners(), loadReels(), loadOrders(), loadStockMovements()]);
   renderOverview();
   populateReportSelects();
   renderReportView();
@@ -255,13 +256,15 @@ function renderProducts() {
       color: #3d242e;
       cursor: pointer;
     }
-    .banner-row-actions .table-action[data-delete-banner] {
+    .banner-row-actions .table-action[data-delete-banner],
+    .banner-row-actions .table-action[data-delete-reel] {
       border-color: #e4b4be;
       background: #fff5f7;
       color: #9f1239;
     }
     @media (max-width: 720px) {
-      #banners-table td {
+      #banners-table td,
+      #reels-table td {
         white-space: normal;
         word-break: break-word;
       }
@@ -409,6 +412,7 @@ function switchSection(name) {
     stock:'Estoque',
     categories:'Categorias',
     banners:'Banners / Slides',
+    reels:'Reels (Instagram)',
     orders:'Pedidos',
     reports:'Relatórios PDF'
   };
@@ -416,6 +420,9 @@ function switchSection(name) {
   if (name === 'reports') renderReportView();
   if (name === 'banners' && !banners.length) {
     loadBanners();
+  }
+  if (name === 'reels' && !reels.length) {
+    loadReels();
   }
 }
 
@@ -522,6 +529,141 @@ $('#banners-table').addEventListener('click', async (e) => {
     if (error) { notify(error.message, true); return; }
     await loadBanners();
     notify('Slide excluído.');
+  }
+});
+
+/* Reels (Instagram) */
+function cleanInstagramUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    u.search = '';
+    u.hash = '';
+    if (!u.pathname.endsWith('/')) u.pathname += '/';
+    return u.toString();
+  } catch {
+    return String(raw || '').trim();
+  }
+}
+
+async function loadReels() {
+  const { data, error } = await db.from('store_reels')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.warn('Falha ao carregar store_reels:', error.message);
+    reels = [];
+    renderReels();
+    return;
+  }
+  reels = data || [];
+  renderReels();
+}
+
+function renderReels() {
+  const body = $('#reels-table');
+  if (!body) return;
+  if (!reels.length) {
+    body.innerHTML = '<tr><td colspan="5">Nenhum Reel cadastrado. Clique em "+ Novo Reel" para adicionar.</td></tr>';
+    return;
+  }
+  body.innerHTML = reels.map(r => `<tr>
+    <td><strong>${esc(r.title || 'Sem título')}</strong></td>
+    <td><a href="${esc(r.reel_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--rose-dark);text-decoration:underline;">Abrir no Instagram</a></td>
+    <td>${Number(r.sort_order ?? 0)}</td>
+    <td><span class="pill ${r.is_active ? 'good' : 'muted-pill'}">${r.is_active ? 'Ativo' : 'Oculto'}</span></td>
+    <td>
+      <div class="banner-row-actions" style="margin-top:0">
+        <button type="button" class="table-action" data-edit-reel="${esc(r.id)}">Editar</button>
+        <button type="button" class="table-action" data-toggle-reel="${esc(r.id)}">${r.is_active ? 'Ocultar' : 'Ativar'}</button>
+        <button type="button" class="table-action" data-delete-reel="${esc(r.id)}">Excluir</button>
+      </div>
+    </td>
+  </tr>`).join('');
+}
+
+function openNewReel() {
+  $('#reel-form').reset();
+  $('#reel-id').value = '';
+  $('#reel-dialog-title').textContent = 'Novo Reel';
+  $('#reel-sort-order').value = String(reels.length + 1);
+  $('#reel-active').checked = true;
+  setMessage('#reel-message', '');
+  openDialog('reel-dialog');
+}
+
+function openEditReel(id) {
+  const r = reels.find(x => x.id === id);
+  if (!r) return;
+  $('#reel-form').reset();
+  $('#reel-id').value = r.id;
+  $('#reel-dialog-title').textContent = 'Editar Reel';
+  $('#reel-title').value = r.title || '';
+  $('#reel-url').value = r.reel_url || '';
+  $('#reel-sort-order').value = String(r.sort_order ?? 0);
+  $('#reel-active').checked = !!r.is_active;
+  setMessage('#reel-message', '');
+  openDialog('reel-dialog');
+}
+
+$('#new-reel')?.addEventListener('click', openNewReel);
+
+$('#reel-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#save-reel');
+  btn.disabled = true;
+  btn.textContent = 'Salvando…';
+  try {
+    const id = $('#reel-id').value;
+    const payload = {
+      title: $('#reel-title').value.trim() || null,
+      reel_url: cleanInstagramUrl($('#reel-url').value),
+      sort_order: Number($('#reel-sort-order').value || 0),
+      is_active: $('#reel-active').checked
+    };
+    if (!payload.reel_url.includes('instagram.com')) {
+      throw new Error('Cole um link válido do Instagram.');
+    }
+    const result = id
+      ? await db.from('store_reels').update(payload).eq('id', id)
+      : await db.from('store_reels').insert(payload);
+    if (result.error) throw result.error;
+
+    closeDialog('reel-dialog');
+    await loadReels();
+    notify('Reel salvo com sucesso.');
+  } catch (err) {
+    setMessage('#reel-message', err.message || 'Falha ao salvar Reel.', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Salvar Reel';
+  }
+});
+
+$('#reels-table')?.addEventListener('click', async (e) => {
+  const editBtn = e.target.closest('[data-edit-reel]');
+  if (editBtn) { openEditReel(editBtn.dataset.editReel); return; }
+
+  const toggleBtn = e.target.closest('[data-toggle-reel]');
+  if (toggleBtn) {
+    const r = reels.find(x => x.id === toggleBtn.dataset.toggleReel);
+    if (!r) return;
+    const { error } = await db.from('store_reels').update({ is_active: !r.is_active }).eq('id', r.id);
+    if (error) { notify(error.message, true); return; }
+    await loadReels();
+    notify(!r.is_active ? 'Reel ativado.' : 'Reel ocultado.');
+    return;
+  }
+
+  const delBtn = e.target.closest('[data-delete-reel]');
+  if (delBtn) {
+    const r = reels.find(x => x.id === delBtn.dataset.deleteReel);
+    if (!r) return;
+    if (!window.confirm(`Excluir o Reel "${r.title || r.reel_url}"?`)) return;
+    const { error } = await db.from('store_reels').delete().eq('id', r.id);
+    if (error) { notify(error.message, true); return; }
+    await loadReels();
+    notify('Reel excluído.');
   }
 });
 
