@@ -63,6 +63,7 @@
         <button type="button" class="nav-item" data-section="stock">Estoque</button>
         <button type="button" class="nav-item" data-section="categories">Categorias</button>
         <button type="button" class="nav-item" data-section="banners">Banners / Slides</button>
+        <button type="button" class="nav-item" data-section="reels">Reels (Instagram)</button>
         <button type="button" class="nav-item" data-section="reports">Relatórios PDF</button>
       </nav>
 
@@ -311,6 +312,32 @@
         </div>
       </section>
 
+      <!-- Seção: Reels (Instagram) -->
+      <section id="section-reels" class="page-section" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Reels do Instagram</h2>
+            <button id="new-reel" class="primary-button" type="button">+ Novo Reel</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Título / Legenda</th>
+                  <th>Link do Reel</th>
+                  <th>Ordem</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="reels-table">
+                <tr><td colspan="5">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- Seção: Relatórios PDF -->
       <section id="section-reports" class="page-section" hidden>
         <div class="panel-card">
@@ -524,6 +551,34 @@
         <p id="banner-message" class="message span-2"></p>
         <div class="span-2">
           <button id="save-banner" class="primary-button full" type="submit">Salvar slide</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Dialog: Reel do Instagram -->
+  <div id="reel-dialog" class="dialog" aria-hidden="true">
+    <section class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="reel-dialog-title">
+      <button type="button" class="dialog-close" data-close="reel-dialog" aria-label="Fechar">×</button>
+      <h2 id="reel-dialog-title">Novo Reel</h2>
+      <form id="reel-form" class="form-grid">
+        <input id="reel-id" type="hidden">
+        <label class="span-2">Título / identificação (opcional)
+          <input id="reel-title" maxlength="100" placeholder="Ex.: Gloss mágico na prática">
+        </label>
+        <label class="span-2">Link do Reel do Instagram
+          <input id="reel-url" type="url" required placeholder="https://www.instagram.com/reel/C9xYz123AbC/">
+        </label>
+        <label>Ordem de exibição
+          <input id="reel-sort-order" type="number" step="1" value="1">
+        </label>
+        <label class="check-row" style="align-self:end;padding-bottom:10px;">
+          <input id="reel-active" type="checkbox" checked>
+          <span>Exibir na vitrine</span>
+        </label>
+        <p id="reel-message" class="message span-2"></p>
+        <div class="span-2">
+          <button id="save-reel" class="primary-button full" type="submit">Salvar Reel</button>
         </div>
       </form>
     </section>
