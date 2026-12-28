@@ -70,6 +70,7 @@ function initSupabaseClient() {
 
 let products = [];
 let banners = [];
+let reels = [];
 let cart = [];
 let activeCategory = 'Todos';
 let isRegisterMode = false;
@@ -137,6 +138,46 @@ function renderCarousel() {
   }).join('');
   dots.innerHTML = slides.map((_s, idx) => `<button class="carousel-dot ${idx === 0 ? 'active' : ''}" type="button" data-slide="${idx}" aria-label="Slide ${idx + 1}" aria-selected="${idx === 0 ? 'true' : 'false'}"></button>`).join('');
   startCarouselAutoplay();
+}
+
+function normalizeReelUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    u.search = '';
+    u.hash = '';
+    if (!u.pathname.endsWith('/')) u.pathname += '/';
+    return u.toString();
+  } catch {
+    return String(raw || '').trim();
+  }
+}
+
+function renderReels() {
+  const section = $('#reels');
+  const grid = $('#reels-grid');
+  if (!section || !grid) return;
+
+  const list = Array.isArray(reels) ? reels.filter(r => r && r.reel_url) : [];
+  if (!list.length) {
+    grid.innerHTML = '';
+    section.hidden = true;
+    return;
+  }
+
+  section.hidden = false;
+  grid.innerHTML = list.map(reel => {
+    const url = normalizeReelUrl(reel.reel_url);
+    const title = reel.title || 'Reel da Kelly Beauty Store';
+    return `<article class="reel-card">
+      <blockquote class="instagram-media" data-instgrm-permalink="${escapeHtml(url)}" data-instgrm-version="14">
+        <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a>
+      </blockquote>
+    </article>`;
+  }).join('');
+
+  if (window.instgrm?.Embeds?.process) {
+    window.instgrm.Embeds.process();
+  }
 }
 
 function categoryName(product) {
@@ -455,6 +496,32 @@ async function loadBanners() {
   }
   banners = [];
   renderCarousel();
+}
+
+async function loadReels() {
+  const client = initSupabaseClient();
+  if (!client) {
+    reels = [];
+    renderReels();
+    return;
+  }
+  const reelQueries = [
+    () => client.from('store_reels').select('id,title,reel_url,sort_order,is_active').eq('is_active', true).order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+    () => client.from('store_reels').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+    () => client.from('store_reels').select('*')
+  ];
+  for (const runQuery of reelQueries) {
+    try {
+      const { data, error } = await runQuery();
+      if (!error) {
+        reels = Array.isArray(data) ? data.filter(item => item.is_active !== false) : [];
+        renderReels();
+        return;
+      }
+    } catch (_) {}
+  }
+  reels = [];
+  renderReels();
 }
 
 async function loadProducts() {
@@ -870,5 +937,5 @@ function bindEvents() {
     client.auth.onAuthStateChange((_event, session) => setAccountButton(session?.user || null));
   }
 
-  await Promise.allSettled([refreshSession(), loadBanners(), loadProducts()]);
+  await Promise.allSettled([refreshSession(), loadBanners(), loadReels(), loadProducts()]);
 })();
