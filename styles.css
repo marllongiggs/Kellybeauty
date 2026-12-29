@@ -128,6 +128,7 @@ h1 em{color:var(--rose-dark)}
 .reel-card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 10px 28px rgba(184,18,104,.06);overflow:hidden;transition:.2s}
 .reel-card:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 16px 34px rgba(184,18,104,.1)}
 .reel-card .instagram-media{margin:0!important;width:100%!important;min-width:0!important;max-width:100%!important;border-radius:8px!important;box-shadow:none!important}
+.reel-fallback{display:grid;gap:10px;padding:18px;text-align:center;background:var(--cream);border:1px dashed var(--line);border-radius:8px;font-size:13px}
 
 /* Sobre & Rodapé */
 .about-strip{text-align:center;padding:60px 20px;background:linear-gradient(180deg,#fce3ef 0%,#f7cde1 100%)}
@@ -136,8 +137,10 @@ h1 em{color:var(--rose-dark)}
 .social-links{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px}
 .social-pill{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:30px;background:var(--white);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:600;transition:.2s;box-shadow:0 6px 18px rgba(184,18,104,.08)}
 .social-pill:hover{border-color:var(--rose-dark);background:var(--rose-dark);color:var(--white);transform:translateY(-1px)}
+.social-pill.whatsapp-group-pill{border-color:#168b4b;color:var(--ok)}
+.social-pill.whatsapp-group-pill:hover{background:#168b4b;border-color:#168b4b;color:var(--white)}
 footer{padding:25px clamp(20px,7vw,100px);display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;background:var(--white);border-top:1px solid var(--line)}
-.footer-social{display:flex;align-items:center;gap:10px}
+.footer-social{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .footer-social a:hover{color:var(--rose-dark);text-decoration:underline}
 
 /* Sacola / Drawer */
