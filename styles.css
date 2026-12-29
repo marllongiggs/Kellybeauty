@@ -66,8 +66,8 @@ h1 em{color:var(--rose-dark)}
 .carousel-slide.no-image{grid-template-columns:1fr}
 .carousel-copy h2{font-size:clamp(28px,3.6vw,44px);line-height:1.12;margin:8px 0 12px}
 .carousel-copy p:not(.eyebrow){color:var(--muted);max-width:44ch;font-size:14px;line-height:1.65;margin:0 0 20px}
-.carousel-media{aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:#ffeaf4;border:1px solid var(--line)}
-.carousel-media img{width:100%;height:100%;object-fit:cover;display:block}
+.carousel-media{aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:linear-gradient(135deg,#fff5fa,#fad4e6);border:1px solid var(--line);display:grid;place-items:center}
+.carousel-media img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .carousel-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 20px 14px;border-top:1px solid var(--line);background:var(--white)}
 .carousel-arrow{border:1px solid var(--line);background:var(--white);color:var(--ink);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;display:grid;place-items:center}
 .carousel-arrow:hover{border-color:var(--rose-dark);color:var(--rose-dark)}
@@ -87,7 +87,7 @@ h1 em{color:var(--rose-dark)}
 .product-card{background:var(--white);border:1px solid var(--line);border-radius:8px;overflow:hidden;transition:.2s}
 .product-card:hover{transform:translateY(-4px);box-shadow:0 15px 35px rgba(184,18,104,.09);border-color:var(--pink)}
 .product-image{aspect-ratio:4/4.5;background:#ffeef6;display:grid;place-items:center;color:var(--rose-dark);font-family:'Playfair Display',serif;font-size:18px;overflow:hidden}
-.product-image img{width:100%;height:100%;object-fit:cover}
+.product-image img{width:100%;height:100%;object-fit:cover;object-position:center top}
 .product-image[data-detail],
 .product-info h3[data-detail],
 .product-info p[data-detail]{cursor:pointer}
@@ -102,6 +102,24 @@ h1 em{color:var(--rose-dark)}
 .add-button:disabled{opacity:.4;cursor:not-allowed}
 .stock-note{color:var(--rose-dark);font-size:10px;font-weight:600}
 .empty-state{grid-column:1/-1;padding:35px;background:var(--white);border:1px dashed var(--line);border-radius:8px;text-align:center;color:var(--muted);font-size:13px}
+
+/* Enquadramento automático inteligente */
+.carousel-media.fit-contain img,
+.product-image.fit-contain img,
+.pd-main-image.fit-contain img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:var(--cream);
+}
+.carousel-media.fit-cover img,
+.product-image.fit-cover img,
+.pd-main-image.fit-cover img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center top;
+}
 
 /* Reels do Instagram */
 .reels-section{padding:10px clamp(20px,7vw,100px) 70px}
@@ -152,7 +170,7 @@ footer{padding:25px clamp(20px,7vw,100px);display:flex;justify-content:space-bet
 .product-detail-panel{width:min(760px,100%)}
 .product-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
 .pd-main-image{aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#ffeef6;border:1px solid var(--line);display:grid;place-items:center}
-.pd-main-image img{width:100%;height:100%;object-fit:cover;display:block}
+.pd-main-image img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .pd-fallback{color:var(--rose-dark);font-family:'Playfair Display',serif;font-size:20px}
 .pd-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .pd-thumb{width:58px;height:58px;padding:0;border-radius:8px;overflow:hidden;border:2px solid var(--line);background:var(--white);cursor:pointer}
@@ -198,6 +216,7 @@ footer{padding:25px clamp(20px,7vw,100px);display:flex;justify-content:space-bet
 @media(max-width:850px){
   .carousel-section{padding:18px clamp(16px,5vw,25px) 0}
   .carousel-slide{grid-template-columns:1fr;padding:24px 20px;gap:18px;min-height:auto;background:linear-gradient(180deg,#fff8fb 0%,#fad4e6 100%)}
+  .carousel-media{aspect-ratio:1/1;max-height:360px}
   .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .reels-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero{padding:50px 25px;grid-template-columns:1fr}
