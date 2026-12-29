@@ -89,8 +89,12 @@ function initSupabaseClient() {
   if (!sdk || typeof sdk.createClient !== 'function') {
     return null;
   }
-  db = sdk.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-  return db;
+  try {
+    db = sdk.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    return db;
+  } catch (_) {
+    return null;
+  }
 }
 
 let products = [];
@@ -103,6 +107,7 @@ let currentUser = null;
 let activeSlideIndex = 0;
 let carouselTimer = null;
 let activeDetailProduct = null;
+let reelEmbedTimers = [];
 
 const DEFAULT_CAROUSEL_SLIDES = [
   {
@@ -156,11 +161,12 @@ function renderCarousel() {
   if (!track || !dots) return;
   const slides = getCarouselSlides();
   activeSlideIndex = 0;
-  track.innerHTML = slides.map(slide => {
+  track.innerHTML = slides.map((slide, idx) => {
     const ctaLabel = slide.cta_label || 'Explorar produtos';
     const ctaUrl = slide.cta_url || '#produtos';
     const hasImg = Boolean(slide.image_url);
-    return `<article class="carousel-slide${hasImg ? '' : ' no-image'}"><div class="carousel-copy"><p class="eyebrow">${escapeHtml(slide.eyebrow || 'KELLY BEAUTY STORE')}</p><h2>${escapeHtml(slide.title || 'Beleza e autocuidado')}</h2>${slide.subtitle ? `<p>${escapeHtml(slide.subtitle)}</p>` : ''}<a class="primary-button" href="${escapeHtml(ctaUrl)}">${escapeHtml(ctaLabel)}</a></div>${hasImg ? `<div class="carousel-media"><img src="${escapeHtml(slide.image_url)}" alt="${escapeHtml(slide.title || 'Destaque')}" loading="lazy"></div>` : ''}</article>`;
+    const loadingMode = idx === 0 ? 'eager' : 'lazy';
+    return `<article class="carousel-slide${hasImg ? '' : ' no-image'}"><div class="carousel-copy"><p class="eyebrow">${escapeHtml(slide.eyebrow || 'KELLY BEAUTY STORE')}</p><h2>${escapeHtml(slide.title || 'Beleza e autocuidado')}</h2>${slide.subtitle ? `<p>${escapeHtml(slide.subtitle)}</p>` : ''}<a class="primary-button" href="${escapeHtml(ctaUrl)}">${escapeHtml(ctaLabel)}</a></div>${hasImg ? `<div class="carousel-media"><img src="${escapeHtml(slide.image_url)}" alt="${escapeHtml(slide.title || 'Destaque')}" loading="${loadingMode}" decoding="async"></div>` : ''}</article>`;
   }).join('');
   dots.innerHTML = slides.map((_s, idx) => `<button class="carousel-dot ${idx === 0 ? 'active' : ''}" type="button" data-slide="${idx}" aria-label="Slide ${idx + 1}" aria-selected="${idx === 0 ? 'true' : 'false'}"></button>`).join('');
   applySmartImageFraming(track);
@@ -179,11 +185,33 @@ function normalizeReelUrl(raw) {
   }
 }
 
+function ensureInstagramEmbedScript() {
+  if (window.instgrm?.Embeds?.process) return;
+  const existing = document.querySelector('script[src*="instagram.com/embed.js"]');
+  if (existing) return;
+  const script = document.createElement('script');
+  script.async = true;
+  script.defer = true;
+  script.src = 'https://www.instagram.com/embed.js';
+  script.onload = () => {
+    if (window.instgrm?.Embeds?.process) {
+      window.instgrm.Embeds.process();
+    }
+  };
+  document.body.appendChild(script);
+}
+
+function clearReelEmbedTimers() {
+  reelEmbedTimers.forEach(t => clearTimeout(t));
+  reelEmbedTimers = [];
+}
+
 function renderReels() {
   const section = $('#reels');
   const grid = $('#reels-grid');
   if (!section || !grid) return;
 
+  clearReelEmbedTimers();
   const list = Array.isArray(reels) ? reels.filter(r => r && r.reel_url) : [];
   if (!list.length) {
     grid.innerHTML = '';
@@ -197,14 +225,29 @@ function renderReels() {
     const title = reel.title || 'Reel da Kelly Beauty Store';
     return `<article class="reel-card">
       <blockquote class="instagram-media" data-instgrm-permalink="${escapeHtml(url)}" data-instgrm-version="14">
-        <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a>
+        <div class="reel-fallback">
+          <strong>${escapeHtml(title)}</strong>
+          <a class="secondary-button" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Abrir Reel no Instagram</a>
+        </div>
       </blockquote>
     </article>`;
   }).join('');
 
-  if (window.instgrm?.Embeds?.process) {
-    window.instgrm.Embeds.process();
-  }
+  ensureInstagramEmbedScript();
+
+  const triggerEmbed = () => {
+    if (window.instgrm?.Embeds?.process) {
+      try {
+        window.instgrm.Embeds.process();
+      } catch (_) {}
+    }
+  };
+
+  triggerEmbed();
+  reelEmbedTimers = [
+    setTimeout(triggerEmbed, 800),
+    setTimeout(triggerEmbed, 2200)
+  ];
 }
 
 function categoryName(product) {
@@ -328,11 +371,12 @@ function renderProducts() {
     grid.innerHTML = '<div class="empty-state">Nenhum produto disponível no momento. Volte em breve!</div>';
     return;
   }
-  grid.innerHTML = list.map(p => {
+  grid.innerHTML = list.map((p, idx) => {
     const image = p.image_url || (Array.isArray(p.gallery) ? p.gallery[0] : '');
     const stockNum = Number(p.stock ?? 1);
     const unavailable = stockNum < 1;
-    return `<article class="product-card"><div class="product-image" data-detail="${escapeHtml(p.id)}">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(p.name)}" loading="lazy">` : 'Kelly Beauty'}</div><div class="product-info"><span class="product-category">${escapeHtml(categoryName(p))}</span><h3 data-detail="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3><p data-detail="${escapeHtml(p.id)}">${escapeHtml(p.description || 'Um cuidado especial para sua rotina.')}</p><div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-button" data-add="${escapeHtml(p.id)}" aria-label="Adicionar ${escapeHtml(p.name)}" type="button" ${unavailable ? 'disabled' : ''}>${unavailable ? '−' : '+'}</button></div>${unavailable ? '<small class="stock-note">Indisponível</small>' : ''}</div></article>`;
+    const loadingMode = idx < 4 ? 'eager' : 'lazy';
+    return `<article class="product-card"><div class="product-image" data-detail="${escapeHtml(p.id)}">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(p.name)}" loading="${loadingMode}" decoding="async">` : 'Kelly Beauty'}</div><div class="product-info"><span class="product-category">${escapeHtml(categoryName(p))}</span><h3 data-detail="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3><p data-detail="${escapeHtml(p.id)}">${escapeHtml(p.description || 'Um cuidado especial para sua rotina.')}</p><div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-button" data-add="${escapeHtml(p.id)}" aria-label="Adicionar ${escapeHtml(p.name)}" type="button" ${unavailable ? 'disabled' : ''}>${unavailable ? '−' : '+'}</button></div>${unavailable ? '<small class="stock-note">Indisponível</small>' : ''}</div></article>`;
   }).join('');
   applySmartImageFraming(grid);
 }
@@ -1072,7 +1116,9 @@ function bindEvents() {
 
   const client = initSupabaseClient();
   if (client?.auth?.onAuthStateChange) {
-    client.auth.onAuthStateChange((_event, session) => setAccountButton(session?.user || null));
+    try {
+      client.auth.onAuthStateChange((_event, session) => setAccountButton(session?.user || null));
+    } catch (_) {}
   }
 
   await Promise.allSettled([refreshSession(), loadBanners(), loadReels(), loadProducts()]);
