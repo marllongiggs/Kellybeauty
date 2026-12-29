@@ -57,6 +57,31 @@ function closeCart() {
   drawer.setAttribute('aria-hidden', 'true');
 }
 
+function applySmartImageFraming(root = document) {
+  root.querySelectorAll('.carousel-media img, .product-image img, .pd-main-image img').forEach(img => {
+    const frame = img.closest('.carousel-media, .product-image, .pd-main-image');
+    if (!frame) return;
+
+    const applyRatio = () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      const ratio = img.naturalWidth / img.naturalHeight;
+      const frameRect = frame.getBoundingClientRect();
+      const frameRatio = frameRect.height ? frameRect.width / frameRect.height : 1;
+      const distortion = Math.max(ratio / frameRatio, frameRatio / ratio);
+
+      frame.classList.remove('fit-contain', 'fit-cover');
+      // Se a diferença entre a foto e o quadro passar de ~1.35x, usa contain para não cortar textos/bordas
+      frame.classList.add(distortion > 1.35 ? 'fit-contain' : 'fit-cover');
+    };
+
+    if (img.complete && img.naturalWidth) {
+      applyRatio();
+    } else {
+      img.addEventListener('load', applyRatio, { once: true });
+    }
+  });
+}
+
 let db = null;
 function initSupabaseClient() {
   if (db) return db;
@@ -138,6 +163,7 @@ function renderCarousel() {
     return `<article class="carousel-slide${hasImg ? '' : ' no-image'}"><div class="carousel-copy"><p class="eyebrow">${escapeHtml(slide.eyebrow || 'KELLY BEAUTY STORE')}</p><h2>${escapeHtml(slide.title || 'Beleza e autocuidado')}</h2>${slide.subtitle ? `<p>${escapeHtml(slide.subtitle)}</p>` : ''}<a class="primary-button" href="${escapeHtml(ctaUrl)}">${escapeHtml(ctaLabel)}</a></div>${hasImg ? `<div class="carousel-media"><img src="${escapeHtml(slide.image_url)}" alt="${escapeHtml(slide.title || 'Destaque')}" loading="lazy"></div>` : ''}</article>`;
   }).join('');
   dots.innerHTML = slides.map((_s, idx) => `<button class="carousel-dot ${idx === 0 ? 'active' : ''}" type="button" data-slide="${idx}" aria-label="Slide ${idx + 1}" aria-selected="${idx === 0 ? 'true' : 'false'}"></button>`).join('');
+  applySmartImageFraming(track);
   startCarouselAutoplay();
 }
 
@@ -206,12 +232,14 @@ function getProductImages(product) {
 function setDetailMainImage(url, title) {
   const img = $('#pd-image');
   const fallback = $('#pd-image-fallback');
+  const frame = img?.closest('.pd-main-image');
   if (!img || !fallback) return;
   if (url) {
     img.src = url;
     img.alt = title || 'Produto';
     img.classList.remove('hidden');
     fallback.classList.add('hidden');
+    if (frame) applySmartImageFraming(frame);
   } else {
     img.removeAttribute('src');
     img.classList.add('hidden');
@@ -263,6 +291,10 @@ function openProductDetail(productId) {
   }
 
   showModal('product-modal');
+  requestAnimationFrame(() => {
+    const modal = $('#product-modal');
+    if (modal) applySmartImageFraming(modal);
+  });
 }
 
 function addProductToCart(product) {
@@ -302,6 +334,7 @@ function renderProducts() {
     const unavailable = stockNum < 1;
     return `<article class="product-card"><div class="product-image" data-detail="${escapeHtml(p.id)}">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(p.name)}" loading="lazy">` : 'Kelly Beauty'}</div><div class="product-info"><span class="product-category">${escapeHtml(categoryName(p))}</span><h3 data-detail="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3><p data-detail="${escapeHtml(p.id)}">${escapeHtml(p.description || 'Um cuidado especial para sua rotina.')}</p><div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-button" data-add="${escapeHtml(p.id)}" aria-label="Adicionar ${escapeHtml(p.name)}" type="button" ${unavailable ? 'disabled' : ''}>${unavailable ? '−' : '+'}</button></div>${unavailable ? '<small class="stock-note">Indisponível</small>' : ''}</div></article>`;
   }).join('');
+  applySmartImageFraming(grid);
 }
 
 function updateCart() {
@@ -1027,6 +1060,7 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     const track = $('#carousel-track');
     if (track) track.scrollLeft = activeSlideIndex * track.clientWidth;
+    applySmartImageFraming(document);
   });
 }
 
