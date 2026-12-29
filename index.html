@@ -7,6 +7,7 @@
   <title>Kelly Beauty Store</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script async src="https://www.instagram.com/embed.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -83,7 +84,6 @@
         </a>
       </div>
       <div id="reels-grid" class="reels-grid"></div>
-      <script async src="https://www.instagram.com/embed.js"></script>
     </section>
 
     <section id="sobre" class="about-strip">
@@ -108,9 +108,9 @@
   </footer>
 
   <div id="cart-drawer" class="drawer" aria-hidden="true">
-    <div class="drawer-panel">
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
       <div class="drawer-heading">
-        <h2>Sua sacola</h2>
+        <h2 id="cart-title">Sua sacola</h2>
         <button id="cart-close" class="icon-button" type="button" aria-label="Fechar sacola">×</button>
       </div>
       <div id="cart-items"></div>
@@ -121,6 +121,31 @@
       <p class="small-note">O frete e o pagamento serão combinados pelo WhatsApp após o registro do pedido.</p>
       <button id="checkout" class="primary-button full" type="button">Finalizar pedido</button>
     </div>
+  </div>
+
+  <div id="product-modal" class="modal" aria-hidden="true">
+    <section class="modal-panel product-detail-panel" role="dialog" aria-modal="true" aria-labelledby="pd-title">
+      <button class="modal-close" type="button" data-close="product-modal" aria-label="Fechar">×</button>
+      <div class="product-detail-grid">
+        <div class="pd-gallery">
+          <div class="pd-main-image">
+            <img id="pd-image" src="" alt="">
+            <span id="pd-image-fallback" class="pd-fallback hidden">Kelly Beauty</span>
+          </div>
+          <div id="pd-thumbs" class="pd-thumbs" aria-label="Fotos do produto" hidden></div>
+        </div>
+        <div class="pd-info">
+          <p id="pd-category" class="eyebrow"></p>
+          <h2 id="pd-title"></h2>
+          <p id="pd-price" class="pd-price"></p>
+          <p id="pd-stock" class="small-note"></p>
+          <p id="pd-description" class="pd-description"></p>
+          <div class="pd-actions">
+            <button id="pd-add-cart" class="primary-button full" type="button">Adicionar à sacola</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <div id="auth-modal" class="modal" aria-hidden="true">
