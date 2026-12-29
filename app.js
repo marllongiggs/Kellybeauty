@@ -2,6 +2,7 @@
 const SUPABASE_URL = 'https://sucrynkgicciezxyavxz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_eCvv07XLS_RQfY7es_TlTg_vXPeEHYi';
 const WHATSAPP_NUMBER = '556792568389';
+const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/G7hDvfQ8XWm5moHZaoFRah?s=sh&p=a&iam=2';
 const INSTAGRAM_URL = 'https://www.instagram.com/kelly_beautystore?dmpr=MXd6YjRic3ZxM2lvZA==';
 
 const $ = selector => document.querySelector(selector);
@@ -70,7 +71,6 @@ function applySmartImageFraming(root = document) {
       const distortion = Math.max(ratio / frameRatio, frameRatio / ratio);
 
       frame.classList.remove('fit-contain', 'fit-cover');
-      // Se a diferença entre a foto e o quadro passar de ~1.35x, usa contain para não cortar textos/bordas
       frame.classList.add(distortion > 1.35 ? 'fit-contain' : 'fit-cover');
     };
 
@@ -761,6 +761,21 @@ function bindEvents() {
   ['#link-instagram', '#footer-instagram'].forEach(sel => {
     const el = $(sel);
     if (el && INSTAGRAM_URL) el.href = INSTAGRAM_URL;
+  });
+
+  ['#link-whatsapp-group', '#footer-whatsapp-group', '[data-whatsapp-group]'].forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => {
+      if (!WHATSAPP_GROUP_URL) return;
+      if (el.tagName === 'A') {
+        el.href = WHATSAPP_GROUP_URL;
+        el.target = '_blank';
+        el.rel = 'noopener noreferrer';
+      } else {
+        el.addEventListener('click', () => {
+          window.open(WHATSAPP_GROUP_URL, '_blank', 'noopener,noreferrer');
+        });
+      }
+    });
   });
 
   const yearEl = $('#year');
